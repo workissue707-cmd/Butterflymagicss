@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Nature World | 3D Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --forest-deep: #05161a;
+            --forest-glow: #072e33;
+            --magic-gold: #ffcc33;
+            --magic-pink: #ff4d6d;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Montserrat', sans-serif;
+            background: var(--forest-deep);
+            overflow: hidden;
+            color: white;
+        }
+
+        /* --- IMMERSIVE BACKGROUND --- */
+        #main-scene {
+            position: fixed;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, var(--forest-glow) 0%, var(--forest-deep) 100%);
+            z-index: -2;
+            transition: filter 0.5s ease;
+        }
+
+        .ground {
+            position: fixed;
+            bottom: 0; width: 100%; height: 20vh;
+            background: linear-gradient(to top, rgba(46, 204, 113, 0.2), transparent);
+            filter: blur(50px);
+            z-index: -1;
+        }
+
+        /* --- 3D BUTTERFLY DESIGN --- */
+        .butterfly {
+            position: absolute;
+            width: 50px; height: 50px;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* Invisible larger area to make clicking easier */
+        .click-helper {
+            position: absolute;
+            width: 80px; height: 80px;
+            top: -15px; left: -15px;
+            border-radius: 50%;
+            background: transparent;
+            z-index: 20;
+        }
+
+        .wing {
+            position: absolute;
+            width: 25px; height: 35px;
+            border-radius: 50% 50% 20% 50%;
+            transform-origin: right center;
+            animation: flap 0.3s infinite alternate ease-in-out;
+            pointer-events: none; /* Let the click-helper handle clicks */
+        }
+
+        .wing.right {
+            left: 25px;
+            border-radius: 50% 50% 50% 20%;
+            transform-origin: left center;
+            animation-name: flap-right;
+        }
+
+        @keyframes flap { from { transform: rotateY(0deg); } to { transform: rotateY(75deg); } }
+        @keyframes flap-right { from { transform: rotateY(0deg); } to { transform: rotateY(-75deg); } }
+
+        /* Golden Pulse Effect */
+        .golden-glow {
+            animation: goldenPulse 2s infinite alternate;
+        }
+        @keyframes goldenPulse {
+            from { filter: drop-shadow(0 0 5px gold); }
+            to { filter: drop-shadow(0 0 25px gold) brightness(1.2); }
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            transition: 1s ease;
+        }
+
+        .hidden { display: none !important; opacity: 0; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px; border-radius: 30px;
+            text-align: center; box-shadow: 0 25px 45px rgba(0,0,0,0.5);
+        }
+
+        /* --- THE POP MESSAGE BOX --- */
+        #messageBox {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white; color: #111;
+            padding: 5px; 
+            border-radius: 25px;
+            z-index: 100;
+            width: 300px;
+            display: none;
+        }
+
+        @keyframes springPop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            70% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .inner-content {
+            background: white; padding: 30px; border-radius: 20px; text-align: center;
+        }
+
+        .rainbow-glow {
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            background-size: 400%;
+            animation: animateGlow 5s linear infinite;
+        }
+
+        @keyframes animateGlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .particle {
+            position: fixed; pointer-events: none; z-index: 1000;
+            animation: flyAway 1.5s ease-out forwards;
+        }
+
+        @keyframes flyAway {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        h1 { font-family: 'Dancing Script', cursive; font-size: 4rem; color: var(--magic-gold); margin: 0; }
+        button {
+            background: var(--magic-pink); color: white; border: none;
+            padding: 12px 30px; border-radius: 25px; cursor: pointer;
+            font-weight: 600; margin-top: 15px;
+        }
+
+        #magic-cursor {
+            position: fixed; width: 120px; height: 120px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
+            transform: translate(-50%, -50%); z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+<div id="main-scene"></div>
+<div class="ground"></div>
+<div id="magic-cursor"></div>
+
+<!-- Welcome Screen -->
+<div id="welcome-screen" class="screen">
+    <div class="glass-card">
+        <h1>Magic Nature</h1>
+        <p>A secret is hiding in the air...</p>
+        <input type="text" id="username" placeholder="Enter your name..." 
+               style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); padding:12px; border-radius:10px; color:white; text-align:center; margin-bottom:20px; outline: none;">
+        <br>
+        <button onclick="enterWorld()">Wake the Magic</button>
+    </div>
+</div>
+
+<!-- Game Screen -->
+<div id="world" class="screen hidden">
+    <h2 id="greeting" style="font-family: 'Dancing Script'; font-size: 3rem; position: absolute; top: 50px; text-shadow: 0 0 15px rgba(255,255,255,0.5);"></h2>
+    <p style="opacity: 0.6; position: absolute; bottom: 30px;">Catch the <b>Glowing Golden Butterfly</b></p>
+    
+    <div id="messageBox" class="rainbow-glow">
+        <div class="inner-content">
+            <p style="font-size: 1.2rem; margin-top: 0;">I can't make you an <br><b style="color:var(--magic-pink); font-size: 1.5rem;">"April-Fool"</b></p>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+            <p>Because you are already <br><b style="color:var(--magic-pink); font-size: 1.5rem;">"Beauti-fool"</b> 🌸</p>
+            <button onclick="document.getElementById('messageBox').style.display='none'">Close Magic</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const colors = ['#ff4d6d', '#33ccff', '#ffcc33', '#9b59b6', '#2ecc71', '#e67e22'];
+    const world = document.getElementById('world');
+
+    document.addEventListener('mousemove', (e) => {
+        const cursor = document.getElementById('magic-cursor');
+        cursor.style.left = e.clientX + 'px';
+        cursor.style.top = e.clientY + 'px';
+    });
+
+    function createButterfly(isGolden = false) {
+        const b = document.createElement('div');
+        b.className = 'butterfly';
+        if(isGolden) b.classList.add('golden-glow');
+        
+        // Add larger hit area for easier clicking
+        const helper = document.createElement('div');
+        helper.className = 'click-helper';
+        b.appendChild(helper);
+
+        const wL = document.createElement('div');
+        const wR = document.createElement('div');
+        wL.className = 'wing left';
+        wR.className = 'wing right';
+        
+        const color = isGolden ? '#ffcc33' : colors[Math.floor(Math.random() * colors.length)];
+        wL.style.background = color;
+        wR.style.background = color;
+
+        b.appendChild(wL);
+        b.appendChild(wR);
+        world.appendChild(b);
+
+        animateButterfly(b);
+
+        // Click event on the butterfly container
+        b.onclick = (e) => {
+            if(isGolden) {
+                triggerPopEffect(e);
+            }
+        };
+    }
+
+    function triggerPopEffect(e) {
+        const particles = ['❤️', '✨', '🌸', '⭐', '💖'];
+        for (let i = 0; i < 60; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.innerHTML = particles[Math.floor(Math.random() * particles.length)];
+            p.style.left = e.clientX + 'px';
+            p.style.top = e.clientY + 'px';
+            p.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            
+            const dx = (Math.random() - 0.5) * 600 + 'px';
+            const dy = (Math.random() - 0.5) * 600 + 'px';
+            p.style.setProperty('--dx', dx);
+            p.style.setProperty('--dy', dy);
+            
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1500);
+        }
+
+        const scene = document.getElementById('main-scene');
+        scene.style.filter = "brightness(3) saturate(2)";
+        setTimeout(() => scene.style.filter = "brightness(1) saturate(1)", 300);
+
+        const box = document.getElementById('messageBox');
+        box.style.display = 'block';
+        box.style.animation = "springPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards";
+    }
+
+    function animateButterfly(el) {
+        let x = Math.random() * window.innerWidth;
+        let y = Math.random() * window.innerHeight;
+        let angle = Math.random() * Math.PI * 2;
+
+        function move() {
+            // Speed reduced from 2 to 0.7 for smoother flight
+            x += Math.cos(angle) * 0.7; 
+            y += Math.sin(angle) * 0.7;
+            
+            // Smoother turning
+            angle += (Math.random() - 0.5) * 0.05;
+
+            if (x < -100) x = window.innerWidth + 100;
+            if (x > window.innerWidth + 100) x = -100;
+            if (y < -100) y = window.innerHeight + 100;
+            if (y > window.innerHeight + 100) y = -100;
+
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.transform = `rotate(${angle + 1.5}rad) scale(0.8)`;
+
+            requestAnimationFrame(move);
+        }
+        move();
+    }
+
+    function enterWorld() {
+        const name = document.getElementById('username').value;
+        if(!name) { alert("Please tell the spirits your name..."); return; }
+
+        document.getElementById('welcome-screen').style.display = 'none';
+        world.classList.remove('hidden');
+        document.getElementById('greeting').innerText = "Hello, " + name + " ✨";
+
+        // Spawn 1 Golden and 9 Regular butterflies
+        createButterfly(true); 
+        for(let i=0; i<9; i++) {
+            createButterfly(false);
+        }
+        setInterval(createStar, 400);
+    }
+
+    function createStar() {
+        const star = document.createElement('div');
+        star.style.position = 'fixed';
+        star.style.width = '2px'; star.style.height = '2px';
+        star.style.background = 'white';
+        star.style.left = Math.random() * 100 + 'vw';
+        star.style.top = Math.random() * 100 + 'vh';
+        star.style.opacity = Math.random();
+        star.style.borderRadius = '50%';
+        star.style.pointerEvents = 'none';
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 2000);
+    }
+</script>
+
+</body>
+</html>
